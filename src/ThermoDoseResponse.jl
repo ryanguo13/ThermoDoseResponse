@@ -9,8 +9,8 @@ module ThermoDoseResponse
 #   cnd.jl             M1  ✔ implemented — cumulative-normal dose–response + fit
 #   kinetics.jl        M2  ✔ implemented — Wegscheider/Haldane detailed-balance test (Catalyst)
 #   ensemble.jl        M2  ✔ implemented — threshold ensemble → CND; σ_curve = SD(θ); CND misfit
-#   nonequilibrium.jl  M3     PLACEHOLDER — ATP-driven cycles; entropy production
-#   asymmetry.jl       M3     PLACEHOLDER — P3 nonequilibrium asymmetry index
+#   nonequilibrium.jl  M3  ✔ implemented — driven cycles (R1/R2/R3); current; dissipation
+#   asymmetry.jl       M3  ✔ implemented — P3 skew, Δskew, symmetry residual, asymmetry index
 #   inference.jl       M4     PLACEHOLDER — CND vs thermodynamic-threshold (Turing)
 
 using Unitful
@@ -34,6 +34,14 @@ export reaction_cycles, wegscheider_residuals, detailed_balance_holds
 # --- ensemble → CND emergence (M2) ---
 export sample_thresholds, bulk_response, population_response
 export ensemble_curve, curve_width, cnd_misfit
+# --- nonequilibrium driven cycles (M3) ---
+export twostate_response, twostate_shift, duty_fraction, twostate_current
+export dissipation, entropy_production, ness
+export threestate_response, threestate_current
+export pushpull_response, pushpull_amplitude
+# --- P3 asymmetry (M3) ---
+export response_sensitivity, curve_skew, drive_skew_increment
+export symmetry_residual, asymmetry_index
 
 include("chempotential.jl")
 include("cnd.jl")

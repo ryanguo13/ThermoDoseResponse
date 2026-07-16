@@ -120,4 +120,79 @@ using Random: MersenneTwister
         @test bimodal_misfit.max_resid > 100 * gaussian_misfit.max_resid
     end
 
+    @testset "nonequilibrium driven cycles (M3)" begin
+        # docs/P3_nonequilibrium_derivation.md (R1–R4).
+        ωK, ωP, β = 1.0, 0.5, 1.0
+        χ = duty_fraction(ωK, ωP)
+        @test χ ≈ 2 / 3
+
+        # R1 [exact]: the two-state driven switch is a SHIFTED LOGISTIC — no skew.
+        for A in (0.0, 0.7, 1.6)
+            us = twostate_shift(A; ωK = ωK, ωP = ωP, β = β)
+            for x in (0.4, 1.1, 2.7)                    # reflection symmetry about the midpoint
+                @test twostate_response(us + x; A = A, ωK = ωK, ωP = ωP, β = β) +
+                      twostate_response(us - x; A = A, ωK = ωK, ωP = ωP, β = β) ≈ 1 atol = 1e-12
+            end
+            for u in (-2.0, 0.5, 3.0)                   # matches the closed form
+                @test twostate_response(u; A = A, ωK = ωK, ωP = ωP, β = β) ≈
+                      1 / (1 + exp(-(u - us))) atol = 1e-13
+            end
+        end
+        # R1a: threshold shift slope dθ_eff/dA|₀ = −χ, and u*(A>0) ≤ 0.
+        h = 1e-6
+        @test (twostate_shift(h; ωK = ωK, ωP = ωP, β = β) -
+               twostate_shift(-h; ωK = ωK, ωP = ωP, β = β)) / (2h) ≈ -χ atol = 1e-6
+        @test twostate_shift(1.0; ωK = ωK, ωP = ωP, β = β) < 0
+
+        # R1b/R1′: no current at equilibrium; dissipation Φ ∝ A² near equilibrium.
+        @test twostate_current(0.5; A = 0.0, ωK = ωK, ωP = ωP, β = β) ≈ 0 atol = 1e-14
+        Φ(A) = dissipation(twostate_current(0.3; A = A, ωK = ωK, ωP = ωP, β = β), A)
+        @test Φ(0.01) / 0.01^2 ≈ Φ(0.02) / 0.02^2 rtol = 2e-2
+
+        # ness: two-state generator (rates a:1→2, b:2→1) → π = [b, a]/(a+b).
+        a, b = 2.0, 3.0
+        @test ness([-a b; a -b]) ≈ [b, a] ./ (a + b)
+
+        # R2 [verified]: covalent push–pull has NO dose–response at A = 0; low-dose response ∝ (e^{βA}−1).
+        for u in (-3.0, 0.0, 2.0, 5.0)
+            @test pushpull_response(u; A = 0.0, ωK = ωK, ωP = ωP, β = β) == 0.0
+        end
+        ratio(A) = pushpull_response(0.0; A = A, ωK = ωK, ωP = ωP, β = β) / (exp(β * A) - 1)
+        @test ratio(0.001) ≈ ωK / ωP rtol = 1e-2         # small-drive limit
+        @test pushpull_amplitude(0.5; ωK = ωK, ωP = ωP, β = β) >
+              pushpull_amplitude(0.1; ωK = ωK, ωP = ωP, β = β) > 0   # turns on with drive
+
+        # R3 [verified]: three-state cycle — structural skew at A=0; Δskew linear near equilibrium.
+        k = (k12 = 1.0, k23 = 0.5, k31 = 2.0)
+        ug = collect(-8:0.04:8)
+        skew(A) = curve_skew(ug, [threestate_response(u; A = A, k...) for u in ug])
+        @test threestate_current(0.5; A = 0.0, k...) ≈ 0 atol = 1e-12   # detailed balance at A=0
+        @test abs(skew(0.0)) > 1e-3                                     # structural skew present
+        Δ1 = skew(0.01) - skew(0.0)
+        Δ2 = skew(0.02) - skew(0.0)
+        @test Δ2 ≈ 2Δ1 rtol = 0.1                                       # Δskew ∝ A near equilibrium
+    end
+
+    @testset "P3 asymmetry (M3)" begin
+        ug = collect(-8:0.04:8)
+        # A symmetric CND has ~zero skew, symmetry residual, and asymmetry index.
+        Rc = cnd_response.(ug; xmid = 0.3, sigmax = 1.2)
+        @test abs(curve_skew(ug, Rc)) < 1e-6
+        _, S = symmetry_residual(ug, Rc; center = 0.3)
+        @test maximum(abs, S) < 1e-6
+        @test asymmetry_index(ug, Rc) < 1e-6
+
+        # A driven three-state curve breaks symmetry → positive asymmetry index.
+        k = (k12 = 1.0, k23 = 0.5, k31 = 2.0)
+        Rd = [threestate_response(u; A = 0.5, k...) for u in ug]
+        @test asymmetry_index(ug, Rd) > 1e-2
+        @test asymmetry_index(ug, Rd) > 100 * asymmetry_index(ug, Rc)
+
+        # drive_skew_increment isolates the nonequilibrium part.
+        s0 = curve_skew(ug, [threestate_response(u; A = 0.0, k...) for u in ug])
+        sA = curve_skew(ug, Rd)
+        @test drive_skew_increment(sA, s0) ≈ sA - s0
+        @test drive_skew_increment(sA, s0) > 0
+    end
+
 end

@@ -1,0 +1,31 @@
+name = "ThermoDoseResponse"
+uuid = "b57327c7-fcf2-4aa1-939f-a6dbd64a12b5"
+version = "0.1.0"
+authors = ["stephanietclayton9746@gmail.com"]
+
+[deps]
+Catalyst = "479239e8-5488-4da2-87a7-35f2df7eef83"
+DifferentialEquations = "0c46a032-eb83-5123-abaf-570d42b7fbaa"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+Turing = "fce5fe82-541a-59a6-adf8-730c64b5f9a0"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+
+[compat]
+Catalyst = "16.2.2"
+DifferentialEquations = "8.0.2"
+Distributions = "0.25.129"
+LinearAlgebra = "1.13.0"
+Random = "1.11.0"
+Statistics = "1.11.1"
+Turing = "0.46.0"
+Unitful = "1.28.0"
+julia = "1.10"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

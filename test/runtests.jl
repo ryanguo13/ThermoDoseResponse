@@ -2,7 +2,7 @@ using Test
 using ThermoDoseResponse
 using Unitful
 using Distributions
-using Statistics: std
+using Statistics: std, mean, quantile
 using Random: MersenneTwister
 
 # M1 implements the axis identity + CND core; M2 the Wegscheider/Haldane invariant and the
@@ -193,6 +193,49 @@ using Random: MersenneTwister
         sA = curve_skew(ug, Rd)
         @test drive_skew_increment(sA, s0) ≈ sA - s0
         @test drive_skew_increment(sA, s0) > 0
+    end
+
+    @testset "Bayesian inference (M4)" begin
+        # docs/theory.md §3–§4; the skew-CND is the driven/thermodynamic model (P3 skew).
+
+        # skew-CND reduces EXACTLY to the symmetric CND at ε = 0.
+        for x in (-2.3, 0.0, 1.7)
+            @test skew_cnd_response(x; m = 0.4, s = 1.1, ε = 0.0) ≈
+                  cnd_response(x; xmid = 0.4, sigmax = 1.1) atol = 1e-12
+        end
+
+        # Monotone, in (0,1); ε > 0 is detectably asymmetric, ε = 0 is not.
+        xg = collect(-6.0:0.1:6.0)
+        Rskew = skew_cnd_response.(xg; m = 0.0, s = 1.0, ε = 0.8)
+        @test issorted(Rskew)
+        @test all(0 .< Rskew .< 1)
+        @test asymmetry_index(xg, Rskew) > 1e-2
+        @test asymmetry_index(xg, skew_cnd_response.(xg; m = 0.0, s = 1.0, ε = 0.0)) < 1e-6
+
+        # WAIC prefers predictions that fit better (deterministic).
+        Rt = cnd_response.(xg; xmid = 0.0, sigmax = 1.0)
+        S, N = 25, length(xg)
+        Pgood = [Rt[i] for _ in 1:S, i in 1:N]
+        Pbad = [0.5 for _ in 1:S, i in 1:N]
+        σs = fill(0.05, S)
+        @test waic(Pgood, σs, Rt).waic < waic(Pbad, σs, Rt).waic
+
+        # Bayesian fit: symmetric CND data ⇒ (x★, σ_x) recovered and ε posterior brackets 0.
+        rng = MersenneTwister(7)
+        x = collect(-4.0:0.4:4.0)
+        Rsym = clamp.(cnd_response.(x; xmid = 0.6, sigmax = 1.3) .+ 0.01 .* randn(rng, length(x)),
+                      1e-4, 1 - 1e-4)
+        cmp = compare_models(x, Rsym; nsamples = 250, nadapt = 250, rng = MersenneTwister(11))
+        @test isapprox(cmp.xmid.mean, 0.6; atol = 0.25)
+        @test isapprox(cmp.sigmax.mean, 1.3; atol = 0.4)
+        @test abs(cmp.eps.mean) < 0.5
+
+        # Bayesian fit: strongly skewed data ⇒ ε posterior clearly away from 0 (drive detected).
+        Rskd = clamp.(skew_cnd_response.(x; m = 0.0, s = 1.0, ε = 0.9) .+ 0.01 .* randn(rng, length(x)),
+                      1e-4, 1 - 1e-4)
+        chS = fit_bayesian(skew_cnd_model(x, Rskd); nsamples = 250, nadapt = 250,
+                           rng = MersenneTwister(13))
+        @test mean(vec(Array(chS[:ε]))) > 0.3
     end
 
 end

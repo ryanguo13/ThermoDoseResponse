@@ -18,5 +18,6 @@ __pycache__/
 *.pyc
 # uv.lock IS committed (pins the plotting env, analogous to Manifest.toml).
 
-# Experiment result tables are regenerated from the seeded run.jl; figures ARE committed.
-experiments/**/results/*.csv
+# Experiment result tables are regenerated from the seeded run.jl; figures (in the
+# experiment folder, not results/) ARE committed.
+experiments/**/results/

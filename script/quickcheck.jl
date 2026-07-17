@@ -106,10 +106,31 @@ function m3()
     check("P3 asymmetry index: driven ≫ CND", ai_d > 1e-2 && ai_c < 1e-6)
 end
 
+function m4()
+    println("── M4: Bayesian inference (CND vs skew-CND) ──")
+    check("skew-CND reduces to CND at ε=0",
+          isapprox(skew_cnd_response(1.3; m = 0.4, s = 1.1, ε = 0.0),
+                   cnd_response(1.3; xmid = 0.4, sigmax = 1.1); atol = 1e-12))
+    xg = collect(-6.0:0.1:6.0)
+    ai0 = asymmetry_index(xg, skew_cnd_response.(xg; m = 0.0, s = 1.0, ε = 0.0))
+    ai1 = asymmetry_index(xg, skew_cnd_response.(xg; m = 0.0, s = 1.0, ε = 0.8))
+    println("  asymmetry index:  ε=0 → ", round(ai0, sigdigits = 2),
+            "   ε=0.8 → ", round(ai1, sigdigits = 2))
+    check("skew ε>0 flagged by asymmetry index", ai1 > 1e-2 && ai0 < 1e-6)
+    Rt = cnd_response.(xg; xmid = 0.0, sigmax = 1.0)
+    S, N = 20, length(xg)
+    wg = waic([Rt[i] for _ in 1:S, i in 1:N], fill(0.05, S), Rt).waic
+    wb = waic([0.5 for _ in 1:S, i in 1:N], fill(0.05, S), Rt).waic
+    println("  WAIC:  good fit = ", round(wg, sigdigits = 3), "   bad fit = ", round(wb, sigdigits = 3))
+    check("WAIC prefers better fit", wg < wb)
+    println("  (full Bayesian MCMC fit is exercised in the test suite + experiment 02)")
+end
+
 sel = isempty(ARGS) ? "all" : lowercase(ARGS[1])
 sel in ("m1", "all") && m1()
 sel in ("m2", "all") && m2()
 sel in ("m3", "all") && m3()
+sel in ("m4", "all") && m4()
 println()
 if FAIL[] == 0
     println("ALL ", PASS[], " CHECKS PASSED ✓")

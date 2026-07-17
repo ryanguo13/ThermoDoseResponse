@@ -11,14 +11,15 @@ module ThermoDoseResponse
 #   ensemble.jl        M2  ✔ implemented — threshold ensemble → CND; σ_curve = SD(θ); CND misfit
 #   nonequilibrium.jl  M3  ✔ implemented — driven cycles (R1/R2/R3); current; dissipation
 #   asymmetry.jl       M3  ✔ implemented — P3 skew, Δskew, symmetry residual, asymmetry index
-#   inference.jl       M4     PLACEHOLDER — CND vs thermodynamic-threshold (Turing)
+#   inference.jl       M4  ✔ implemented — Bayesian CND vs skew-CND (Turing) + WAIC comparison
 
 using Unitful
 using Distributions
 using Random
-using Statistics: mean
+using Statistics: mean, var, quantile
 using LinearAlgebra: nullspace, dot
 using Catalyst: @reaction_network, netstoichmat
+using Turing: @model, NUTS, sample
 
 # --- chemical-potential axis (M1) ---
 export T_STANDARD, rtln10
@@ -42,6 +43,9 @@ export pushpull_response, pushpull_amplitude
 # --- P3 asymmetry (M3) ---
 export response_sensitivity, curve_skew, drive_skew_increment
 export symmetry_residual, asymmetry_index
+# --- Bayesian inference + model comparison (M4) ---
+export skew_cnd_response, cnd_model, skew_cnd_model
+export fit_bayesian, waic, compare_models
 
 include("chempotential.jl")
 include("cnd.jl")

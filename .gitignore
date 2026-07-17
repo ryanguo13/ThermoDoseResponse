@@ -21,3 +21,7 @@ __pycache__/
 # Experiment result tables are regenerated from the seeded run.jl; figures (in the
 # experiment folder, not results/) ARE committed.
 experiments/**/results/
+
+# Fetched datasets/models are pulled by each source's fetch.sh + checksum, NOT committed
+# (license / redistribution — see each data/raw/<source>/source.md).
+data/raw/**/*.xml

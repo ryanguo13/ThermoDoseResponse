@@ -9,22 +9,24 @@ into (1) an Opinion paper extending G. Wang's CND theory with nonequilibrium the
 open Julia package that infers activation-free-energy parameters and a nonequilibrium asymmetry index
 from dose–response data.
 
-> **Status: planning / scaffolding (M0).** No scientific code is written yet. This repo currently holds
-> the specification (`CLAUDE.md`), the theory reference (`docs/theory.md`), and this README. Code begins
-> after the M0 scaffold is confirmed.
+> **Status: M1–M4 implemented.** The unit-safe axis + CND core (M1), ensemble→CND emergence (M2),
+> nonequilibrium driven cycles + P3 asymmetry (M3), and Bayesian CND-vs-skew-CND inference with a
+> public-model-derived insulin→AKT data fit (M4) are all in place — with **84 passing physics/stat
+> invariants** and four reproducible experiment figures. See the roadmap below.
 
 ## The idea in three lines
 
 - μ = μ° + RT·ln(c) ⇒ log₁₀(dose) = (μ − μ°)/(RT·ln10): **log-dose *is* chemical potential.**
 - A population of switches with Gaussian activation-free-energy thresholds gives a **CND** response;
   its midpoint is the mean activation free energy (↔ log EC50), its width is the threshold heterogeneity.
-- **Novel part:** nonequilibrium drive skews the curve away from the symmetric CND by an amount set by
-  dissipated free energy — turning fit residuals into a nonequilibrium measurement (this is a
-  conjecture we aim to derive and simulate).
+- **Novel part (P3):** nonequilibrium drive shifts the threshold and *skews* the curve; the
+  drive-dependent skew is the nonequilibrium signature. Derived from minimal driven cycles
+  ([`docs/P3_nonequilibrium_derivation.md`](docs/P3_nonequilibrium_derivation.md), R1–R4), simulated
+  in experiment 03, and — as a skew parameter ε — inferred from data in experiment 04.
 
 Full derivations and the symbol table: [`docs/theory.md`](docs/theory.md).
 
-## What the package will do
+## What the package does
 
 - Convert between dose, log-dose, and chemical potential with explicit units (`Unitful`).
 - Simulate ensembles of **thermodynamically consistent** switches (`Catalyst` + `DifferentialEquations`);
@@ -34,7 +36,23 @@ Full derivations and the symbol table: [`docs/theory.md`](docs/theory.md).
 - Return, for a given dataset: activation-free-energy parameters (θ₀, σ_θ), an asymmetry index, and a
   model comparison.
 
-## Repository layout (target)
+## Results (reproducible figures)
+
+Each experiment runs from one seeded script (Julia writes result tables; Python renders the figure):
+
+- **experiment 01** — Gaussian-threshold ensemble → CND; σ_curve = SD(θ); when the CND holds vs. fails.
+- **experiment 02** — **P1**: single-cell thresholds predict the bulk curve with *no free parameters*
+  (the σ_curve posterior brackets SD(θ)).
+- **experiment 03** — **P3**: driven cycles → threshold shift, dissipation peaked at the midpoint, and
+  the drive-dependent skew (R1–R4).
+- **experiment 04** — CND vs. skew-CND on a public-model-derived insulin→AKT curve (Kubota2012 /
+  BioModels): the curve is significantly **skewed** (ε ≈ −0.73, 95% CI excludes 0; WAIC favors the
+  skew-CND by ~23) — a P3 signature surfacing in a published mechanism.
+
+Every reported number is labelled **public-data-derived** / **public-model-derived** / **simulated** /
+**conjectured**.
+
+## Repository layout
 
 ```
 src/           thermodynamics + models (chempotential, kinetics, ensemble, cnd, nonequilibrium, asymmetry, inference)
@@ -45,13 +63,13 @@ test/          physics invariants tested first
 paper/         (optional) Opinion draft
 ```
 
-## Roadmap
+## Roadmap — M0–M4 complete
 
-- **M0** scaffold: package, pinned deps, docs, test skeleton *(current)*
-- **M1** chemical-potential axis + CND core, with tests
-- **M2** ensemble → CND emergence; when the CND holds vs. fails *(foundational figure)*
-- **M3** nonequilibrium module + dissipation↔asymmetry scaling *(novel contribution)*
-- **M4** fit public insulin/Akt data; CND-vs-thermodynamic model comparison
+- **M0** ✅ scaffold: package, pinned deps, docs, test skeleton
+- **M1** ✅ chemical-potential axis + CND core, with tests
+- **M2** ✅ ensemble → CND emergence; when the CND holds vs. fails *(foundational figure)*
+- **M3** ✅ nonequilibrium module (R1–R4) + P3 asymmetry index *(novel contribution)*
+- **M4** ✅ Bayesian CND-vs-skew-CND inference; public-model-derived insulin→AKT fit
 
 ## Data policy
 
@@ -63,13 +81,25 @@ labelled **public-data-derived**, **simulated**, or **conjectured**.
 
 ## Getting started
 
-Not runnable yet (M0). Once the package exists:
-
 ```julia
-# placeholder — commands will be filled in at M1
 using Pkg; Pkg.activate("."); Pkg.instantiate()
-using ThermoDoseResponse
+using ThermoDoseResponse, Unitful
+rtln10(298.15u"K")                                  # ≈ 5.71 kJ/mol per decade
+ec50_to_theta0(1e-9u"mol/L"; μ0 = -20.0u"kJ/mol")   # EC50 → mean activation free energy θ₀
 ```
+
+Run the tests, a fast vital-signs check, or an experiment:
+
+```sh
+julia --project=. -e 'using Pkg; Pkg.test()'         # 84 physics/stat invariants
+./script/quick.fish                                  # fast M1–M4 sanity check (see script/README.md)
+julia --project=. experiments/01_emergence/run.jl    # Julia writes result tables →
+uv run python experiments/01_emergence/plot.py       # → Python renders the figure
+```
+
+Figures are produced in Python (a `uv`-managed env), not in Julia. Experiment 04 first needs the
+public model: `sh data/raw/kubota2012/fetch.sh` (checksum-verified; the model itself is not
+redistributed — see [`data/raw/kubota2012/source.md`](data/raw/kubota2012/source.md)).
 
 ## Contributing / working conventions
 
